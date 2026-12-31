@@ -1,7 +1,7 @@
 name: Telefona gonder
 on: workflow_dispatch
 env:
-  EXPO_KURULUSU: homeless137
+  EXPO_KURULUSU:   EXPO_KURULUSU: alluneed-homeless
 permissions:
   contents: read
 jobs:
