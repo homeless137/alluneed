@@ -1,0 +1,47 @@
+# All U Need: imzasız iPhone/iPad kurulum dosyası üretir.
+name: iPhone kurulum dosyasi
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  ipa:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Kodu ac
+        run: unzip -q all-u-need-kaynak.zip
+      - name: Paketleri kur
+        working-directory: alluneed
+        run: npm ci
+      - name: iOS projesini uret
+        working-directory: alluneed
+        run: |
+          set -o pipefail
+          npx expo prebuild -p ios --no-install 2>&1 | tee ../derleme.log
+          (cd ios && pod install) 2>&1 | tee -a ../derleme.log
+      - name: Derle
+        working-directory: alluneed
+        run: |
+          set -o pipefail
+          WS=$(ls -d ios/*.xcworkspace | head -1)
+          SCHEME=$(basename "$WS" .xcworkspace)
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" >> ../derleme.log 2>&1 || { grep -E "error:" ../derleme.log | head -40; tail -40 ../derleme.log; exit 1; }
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/*.app Payload/
+          zip -qry ../AllUNeed.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AllUNeed
+          path: AllUNeed.ipa
+          if-no-files-found: error
+          retention-days: 14
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hata-kaydi
+          path: derleme.log
+          retention-days: 14
