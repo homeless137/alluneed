@@ -1,5 +1,7 @@
 name: Telefona gonder
 on: workflow_dispatch
+env:
+  EXPO_KURULUSU: homeless137
 permissions:
   contents: read
 jobs:
@@ -26,7 +28,7 @@ jobs:
         working-directory: alluneed
         run: |
           node -e 'const f=require("fs"),j=JSON.parse(f.readFileSync("app.json"));j.expo.runtimeVersion={policy:"sdkVersion"};f.writeFileSync("app.json",JSON.stringify(j,null,2))'
-          eas init --force --non-interactive --no-icon
+          eas init --account "$EXPO_KURULUSU" --force --non-interactive --no-icon
           node -e 'const f=require("fs"),j=JSON.parse(f.readFileSync("app.json"));j.expo.updates={url:"https://u.expo.dev/"+j.expo.extra.eas.projectId};f.writeFileSync("app.json",JSON.stringify(j,null,2))'
       - name: Yayinla
         working-directory: alluneed
