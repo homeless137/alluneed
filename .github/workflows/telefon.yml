@@ -1,0 +1,44 @@
+name: Telefona gonder
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  gonder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_NO_VCS: 1
+      EAS_PROJECT_ROOT: .
+    steps:
+      - name: Anahtari denetle
+        run: test -n "$EXPO_TOKEN" || { echo "::error::EXPO_TOKEN bulunamadi. Settings, Secrets and variables, Actions bolumune ekle."; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Kodu ac
+        run: unzip -q all-u-need-kaynak.zip || { echo "::error::all-u-need-kaynak.zip bulunamadi."; exit 1; }
+      - name: Paketleri kur
+        working-directory: alluneed
+        run: npm ci && npm i expo-updates@~58.0.25 && npm i -g eas-cli@28.5.0
+      - name: Expo projesine bagla
+        working-directory: alluneed
+        run: |
+          node -e 'const f=require("fs"),j=JSON.parse(f.readFileSync("app.json"));j.expo.runtimeVersion={policy:"sdkVersion"};f.writeFileSync("app.json",JSON.stringify(j,null,2))'
+          eas init --force --non-interactive --no-icon
+          node -e 'const f=require("fs"),j=JSON.parse(f.readFileSync("app.json"));j.expo.updates={url:"https://u.expo.dev/"+j.expo.extra.eas.projectId};f.writeFileSync("app.json",JSON.stringify(j,null,2))'
+      - name: Yayinla
+        working-directory: alluneed
+        run: eas update --channel main --platform ios --environment preview --message "Deneme" --non-interactive
+      - name: Baglantiyi yaz
+        working-directory: alluneed
+        run: |
+          ID=$(node -p 'require("./app.json").expo.extra.eas.projectId')
+          npm i --no-save qrcode >/dev/null 2>&1
+          npx qrcode -w 600 -o ../telefon-kodu.png "exp://u.expo.dev/$ID?channel-name=main&runtime-version=exposdk%3A58.0.0" </dev/null
+          echo "Hazir. Telefonda Expo Go icinde All U Need projesini ac ya da telefon-kodu resmini okut." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: telefon-kodu
+          path: telefon-kodu.png
